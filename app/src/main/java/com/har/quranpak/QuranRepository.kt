@@ -32,6 +32,20 @@ internal class QuranRepository(context: Context) {
         }
     }
 
+    fun search(query: String): List<AyahText> {
+        val term = query.trim()
+        if (term.length < 2) return emptyList()
+        return (1..114).asSequence()
+            .flatMap { chapter -> verses(chapter).asSequence() }
+            .filter { ayah ->
+                ayah.arabic.contains(term, ignoreCase = true) ||
+                    ayah.urdu.contains(term, ignoreCase = true) ||
+                    ayah.english.contains(term, ignoreCase = true)
+            }
+            .take(200)
+            .toList()
+    }
+
     private fun readAsset(context: Context, name: String): JSONObject =
         context.assets.open(name).bufferedReader(Charsets.UTF_8).use {
             JSONObject(it.readText())
