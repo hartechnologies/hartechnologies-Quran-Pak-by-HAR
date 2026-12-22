@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -22,6 +23,19 @@ private val Emerald = Color(0xFF063B32)
 private val DeepGreen = Color(0xFF032820)
 private val Gold = Color(0xFFD6B36A)
 private val Cream = Color(0xFFF6F1E5)
+
+private data class JuzStart(val number: Int, val chapter: Int, val verse: Int)
+
+private val juzStarts = listOf(
+    JuzStart(1,1,1), JuzStart(2,2,142), JuzStart(3,2,253), JuzStart(4,3,93),
+    JuzStart(5,4,24), JuzStart(6,4,148), JuzStart(7,5,82), JuzStart(8,6,111),
+    JuzStart(9,7,88), JuzStart(10,8,41), JuzStart(11,9,93), JuzStart(12,11,6),
+    JuzStart(13,12,53), JuzStart(14,15,1), JuzStart(15,17,1), JuzStart(16,18,75),
+    JuzStart(17,21,1), JuzStart(18,23,1), JuzStart(19,25,21), JuzStart(20,27,56),
+    JuzStart(21,29,46), JuzStart(22,33,31), JuzStart(23,36,28), JuzStart(24,39,32),
+    JuzStart(25,41,47), JuzStart(26,46,1), JuzStart(27,51,31), JuzStart(28,58,1),
+    JuzStart(29,67,1), JuzStart(30,78,1)
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,44 +46,84 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun QuranPakApp() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val repository = remember { runCatching { QuranRepository(context) }.getOrNull() }
+    val prefs = remember { context.getSharedPreferences("quran_pak", android.content.Context.MODE_PRIVATE) }
     var selectedTab by remember { mutableStateOf("Surahs") }
-    var tasbeeh by remember { mutableIntStateOf(0) }
-    var textScale by remember { mutableFloatStateOf(1f) }
+    var selectedSurah by remember { mutableStateOf<Surah?>(null) }
+    var startVerse by remember { mutableIntStateOf(1) }
+    var tasbeeh by remember { mutableIntStateOf(prefs.getInt("tasbeeh", 0)) }
+    var textScale by remember { mutableFloatStateOf(prefs.getFloat("text_scale", 1f)) }
+    var showUrdu by remember { mutableStateOf(true) }
+    var showEnglish by remember { mutableStateOf(true) }
+    val bookmarks = remember {
+        mutableStateListOf<String>().apply {
+            addAll(prefs.getStringSet("bookmarks", emptySet()) ?: emptySet())
+        }
+    }
 
     MaterialTheme(colorScheme = darkColorScheme(
-        primary = Gold,
-        background = DeepGreen,
-        surface = Emerald,
-        onPrimary = DeepGreen,
-        onBackground = Cream,
-        onSurface = Cream
+        primary = Gold, background = DeepGreen, surface = Emerald,
+        onPrimary = DeepGreen, onBackground = Cream, onSurface = Cream
     )) {
         Scaffold(containerColor = DeepGreen, bottomBar = {
-            NavigationBar(containerColor = Emerald) {
-                listOf("Surahs", "Juz", "Bookmarks", "Tasbeeh").forEach { tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
-                        icon = {},
-                        label = { Text(tab, fontSize = 11.sp) }
-                    )
+            if (selectedSurah == null) {
+                NavigationBar(containerColor = Emerald) {
+                    listOf("Surahs", "Juz", "Bookmarks", "Tasbeeh").forEach { tab ->
+                        NavigationBarItem(
+                            selected = selectedTab == tab,
+                            onClick = { selectedTab = tab },
+                            icon = {},
+                            label = { Text(tab, fontSize = 11.sp) }
+                        )
+                    }
                 }
             }
         }) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
-                Column(
-                    Modifier.fillMaxWidth().background(Emerald).padding(22.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("﷽", color = Gold, fontSize = 34.sp)
-                    Text("QURAN PAK", color = Cream, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                    Text("BY H.A.R. TECHNOLOGIES", color = Gold, fontSize = 10.sp, letterSpacing = 2.sp)
-                }
-                when (selectedTab) {
-                    "Surahs" -> SurahList()
-                    "Juz" -> JuzList()
-                    "Bookmarks" -> Placeholder("Your saved bookmarks will appear here.")
-                    else -> TasbeehScreen(tasbeeh) { tasbeeh++ }
+                Header(onHome = { selectedSurah = null })
+                if (selectedSurah != null) {
+                    val surah = selectedSurah!!
+                    val verses = remember(surah.number, repository) {
+                        repository?.verses(surah.number).orEmpty().filter { it.verse >= startVerse }
+                    }
+                    ReaderScreen(
+                        surah = surah,
+                        verses = verses,
+                        startVerse = startVerse,
+                        textScale = textScale,
+                        showUrdu = showUrdu,
+                        showEnglish = showEnglish,
+                        onScale = { textScale = it; prefs.edit().putFloat("text_scale", it).apply() },
+                        onUrdu = { showUrdu = it },
+                        onEnglish = { showEnglish = it },
+                        bookmarks = bookmarks,
+                        onBookmark = { key ->
+                            if (bookmarks.contains(key)) bookmarks.remove(key) else bookmarks.add(key)
+                            prefs.edit().putStringSet("bookmarks", bookmarks.toSet()).apply()
+                        },
+                        onBack = { selectedSurah = null }
+                    )
+                } else {
+                    when (selectedTab) {
+                        "Surahs" -> SurahList { surah -> startVerse = 1; selectedSurah = surah }
+                        "Juz" -> JuzList { juz ->
+                            val surah = surahs.first { it.number == juz.chapter }
+                            startVerse = juz.verse
+                            selectedSurah = surah
+                        }
+                        "Bookmarks" -> BookmarkList(bookmarks, repository) { chapter, verse ->
+                            selectedSurah = surahs.first { it.number == chapter }
+                            startVerse = verse
+                        }
+                        else -> TasbeehScreen(tasbeeh, onTap = {
+                            tasbeeh++
+                            prefs.edit().putInt("tasbeeh", tasbeeh).apply()
+                        }, onReset = {
+                            tasbeeh = 0
+                            prefs.edit().putInt("tasbeeh", 0).apply()
+                        })
+                    }
                 }
             }
         }
@@ -77,23 +131,37 @@ private fun QuranPakApp() {
 }
 
 @Composable
-private fun SurahList() {
+private fun Header(onHome: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().background(Emerald).clickable { onHome() }.padding(vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("﷽", color = Gold, fontSize = 30.sp)
+        Text("QURAN PAK", color = Cream, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("BY H.A.R. TECHNOLOGIES", color = Gold, fontSize = 10.sp, letterSpacing = 2.sp)
+    }
+}
+
+@Composable
+private fun SurahList(onSelect: (Surah) -> Unit) {
     var query by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         OutlinedTextField(
             value = query, onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Search Surah") },
-            singleLine = true
+            placeholder = { Text("Search Surah by name or number") }, singleLine = true
         )
         Spacer(Modifier.height(12.dp))
-        Text("THE NOBLE QURAN", color = Gold, fontWeight = FontWeight.SemiBold)
+        Text("THE NOBLE QURAN · 114 SURAHS", color = Gold, fontWeight = FontWeight.SemiBold)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(surahs.filter { it.english.contains(query, true) || it.number.toString() == query }) { surah ->
+            items(surahs.filter {
+                it.transliteration.contains(query, true) ||
+                    it.translation.contains(query, true) || it.number.toString() == query
+            }) { surah ->
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Emerald),
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().clickable { onSelect(surah) }
                 ) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(surah.number.toString(), color = Gold, fontWeight = FontWeight.Bold)
@@ -108,19 +176,21 @@ private fun SurahList() {
                 }
             }
         }
-        Text("114 Surah catalogue. Full Arabic ayah text and translations are a separate data milestone.", color = Gold, fontSize = 11.sp)
     }
 }
 
 @Composable
-private fun JuzList() {
+private fun JuzList(onSelect: (JuzStart) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items((1..30).toList()) { juz ->
-            Card(colors = CardDefaults.cardColors(containerColor = Emerald)) {
+        items(juzStarts) { juz ->
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Emerald),
+                modifier = Modifier.fillMaxWidth().clickable { onSelect(juz) }
+            ) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Juz $juz", color = Cream, fontWeight = FontWeight.SemiBold)
+                    Text("Juz ${juz.number}", color = Cream, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
-                    Text("Coming with verified Quran data", color = Gold, fontSize = 11.sp)
+                    Text("Surah ${juz.chapter} · Ayah ${juz.verse}", color = Gold, fontSize = 12.sp)
                 }
             }
         }
@@ -128,19 +198,121 @@ private fun JuzList() {
 }
 
 @Composable
-private fun Placeholder(message: String) {
-    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        Text(message, color = Cream)
+private fun ReaderScreen(
+    surah: Surah,
+    verses: List<AyahText>,
+    startVerse: Int,
+    textScale: Float,
+    showUrdu: Boolean,
+    showEnglish: Boolean,
+    onScale: (Float) -> Unit,
+    onUrdu: (Boolean) -> Unit,
+    onEnglish: (Boolean) -> Unit,
+    bookmarks: List<String>,
+    onBookmark: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("‹ Surahs", color = Gold, modifier = Modifier.clickable { onBack() })
+            Spacer(Modifier.weight(1f))
+            Text(surah.transliteration, color = Cream, fontWeight = FontWeight.Bold)
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Arabic size", color = Cream, fontSize = 12.sp)
+            Slider(value = textScale, onValueChange = onScale, valueRange = .8f..1.8f, modifier = Modifier.weight(1f))
+        }
+        Row(Modifier.padding(horizontal = 16.dp)) {
+            FilterChip(selected = showUrdu, onClick = { onUrdu(!showUrdu) }, label = { Text("Urdu") })
+            Spacer(Modifier.width(8.dp))
+            FilterChip(selected = showEnglish, onClick = { onEnglish(!showEnglish) }, label = { Text("English") })
+        }
+        if (verses.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Quran data is not bundled in this build yet.", color = Gold)
+            }
+        } else {
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+                items(verses) { ayah ->
+                    val key = "${ayah.chapter}:${ayah.verse}"
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Emerald),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Ayah ${ayah.verse}", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.weight(1f))
+                                Text(
+                                    if (bookmarks.contains(key)) "★ Saved" else "☆ Save",
+                                    color = Gold,
+                                    modifier = Modifier.clickable { onBookmark(key) }
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                ayah.arabic,
+                                color = Cream,
+                                fontSize = (27f * textScale).sp,
+                                lineHeight = (48f * textScale).sp,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (showUrdu && ayah.urdu.isNotBlank()) {
+                                Spacer(Modifier.height(10.dp))
+                                Text(ayah.urdu, color = Cream, fontSize = 16.sp, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                            }
+                            if (showEnglish && ayah.english.isNotBlank()) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(ayah.english, color = Cream.copy(alpha = .8f), fontSize = 14.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun TasbeehScreen(count: Int, onTap: () -> Unit) {
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+private fun BookmarkList(
+    bookmarks: List<String>,
+    repository: QuranRepository?,
+    onSelect: (Int, Int) -> Unit
+) {
+    LazyColumn(Modifier.fillMaxSize().padding(16.dp)) {
+        items(bookmarks.toList()) { key ->
+            val parts = key.split(":")
+            val chapter = parts.getOrNull(0)?.toIntOrNull() ?: 1
+            val verse = parts.getOrNull(1)?.toIntOrNull() ?: 1
+            val surah = surahs.firstOrNull { it.number == chapter }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Emerald),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { onSelect(chapter, verse) }
+            ) {
+                Text("${surah?.transliteration ?: "Surah $chapter"} · Ayah $verse", color = Cream, modifier = Modifier.padding(16.dp))
+            }
+        }
+        if (bookmarks.isEmpty()) item { Text("No bookmarks saved yet.", color = Cream) }
+    }
+}
+
+@Composable
+private fun TasbeehScreen(count: Int, onTap: () -> Unit, onReset: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
         Text("DIGITAL TASBEEH", color = Gold, fontWeight = FontWeight.Bold)
         Text(count.toString(), color = Cream, fontSize = 64.sp, fontWeight = FontWeight.Light)
         Button(onClick = onTap, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = DeepGreen)) {
             Text("COUNT", fontWeight = FontWeight.Bold)
         }
+        TextButton(onClick = onReset) { Text("Reset counter", color = Cream) }
     }
 }
