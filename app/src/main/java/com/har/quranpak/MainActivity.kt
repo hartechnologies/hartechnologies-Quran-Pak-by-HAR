@@ -257,10 +257,10 @@ private fun ReaderScreen(
         ) {
             Text("‹ Surahs", color = Gold, modifier = Modifier.clickable { onBack() })
             Spacer(Modifier.weight(1f))
-            Text(surah.transliteration, color = Cream, fontWeight = FontWeight.Bold)
+            Text(surah.transliteration, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Arabic size", color = Cream, fontSize = 12.sp)
+            Text("Arabic size", color = MaterialTheme.colorScheme.onBackground, fontSize = 12.sp)
             Slider(value = textScale, onValueChange = onScale, valueRange = .8f..1.8f, modifier = Modifier.weight(1f))
         }
         Row(Modifier.padding(horizontal = 16.dp)) {
@@ -381,11 +381,11 @@ private fun TasbeehScreen(count: Int, onTap: () -> Unit, onReset: () -> Unit) {
         verticalArrangement = Arrangement.Center
     ) {
         Text("DIGITAL TASBEEH", color = Gold, fontWeight = FontWeight.Bold)
-        Text(count.toString(), color = Cream, fontSize = 64.sp, fontWeight = FontWeight.Light)
+        Text(count.toString(), color = MaterialTheme.colorScheme.onBackground, fontSize = 64.sp, fontWeight = FontWeight.Light)
         Button(onClick = onTap, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = DeepGreen)) {
             Text("COUNT", fontWeight = FontWeight.Bold)
         }
-        TextButton(onClick = onReset) { Text("Reset counter", color = Cream) }
+        TextButton(onClick = onReset) { Text("Reset counter", color = MaterialTheme.colorScheme.onBackground) }
     }
 }
 
@@ -398,9 +398,9 @@ private fun LastReadScreen(lastRead: String, onSelect: (Int, Int) -> Unit) {
         Text("CONTINUE READING", color = Gold, fontWeight = FontWeight.Bold)
         if (chapter != null && verse != null && chapter in 1..114 && verse > 0) {
             val name = surahs.first { it.number == chapter }.transliteration
-            Text("Last position: ${name} · Ayah ${verse}", color = Cream)
+            Text("Last position: ${name} · Ayah ${verse}", color = MaterialTheme.colorScheme.onBackground)
             Button(onClick = { onSelect(chapter, verse) }) { Text("Continue reading") }
-        } else Text("Your reading position will appear here when you open a verse.", color = Cream)
+        } else Text("Your reading position will appear here when you open a verse.", color = MaterialTheme.colorScheme.onBackground)
     }
 }
 
@@ -411,7 +411,7 @@ private fun SearchScreen(repository: QuranRepository?, onSelect: (Int, Int) -> U
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("SEARCH THE QURAN", color = Gold, fontWeight = FontWeight.Bold)
         OutlinedTextField(value = query, onValueChange = { query = it; results = repository?.search(it).orEmpty() }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Search Arabic, Urdu or English") })
-        Text("${results.size} results", color = Cream.copy(alpha = .7f), fontSize = 12.sp)
+        Text("${results.size} results", color = MaterialTheme.colorScheme.onBackground.copy(alpha = .7f), fontSize = 12.sp)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(results) { ayah ->
                 Card(colors = CardDefaults.cardColors(containerColor = Emerald), modifier = Modifier.fillMaxWidth().clickable { onSelect(ayah.chapter, ayah.verse) }) {
@@ -433,8 +433,8 @@ private fun SettingsScreen(darkMode: Boolean, onDarkMode: (Boolean) -> Unit) {
         Text("SETTINGS", color = Gold, fontWeight = FontWeight.Bold)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Dark appearance", color = Cream, fontWeight = FontWeight.SemiBold)
-                Text("Switch between emerald night mode and a light reading theme.", color = Cream.copy(alpha = .7f), fontSize = 12.sp)
+                Text("Dark appearance", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold)
+                Text("Switch between emerald night mode and a light reading theme.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = .7f), fontSize = 12.sp)
             }
             Switch(checked = darkMode, onCheckedChange = onDarkMode)
         }
