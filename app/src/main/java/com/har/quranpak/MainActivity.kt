@@ -27,10 +27,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Emerald = Color(0xFF063B32)
-private val DeepGreen = Color(0xFF032820)
-private val Gold = Color(0xFFD6B36A)
-private val Cream = Color(0xFFF6F1E5)
+private val Emerald = Color(0xFF0B4A3B)
+private val DeepGreen = Color(0xFF062F28)
+private val Gold = Color(0xFFD9B76E)
+private val Cream = Color(0xFFFAF6EC)
 
 private data class JuzStart(val number: Int, val chapter: Int, val verse: Int)
 
@@ -66,6 +66,7 @@ private fun QuranPakApp() {
     var textScale by remember { mutableFloatStateOf(prefs.getFloat("text_scale", 1f)) }
     var showUrdu by remember { mutableStateOf(true) }
     var showEnglish by remember { mutableStateOf(true) }
+    var readerMode by remember { mutableStateOf("Arabic Mushaf") }
     val bookmarks = remember {
         mutableStateListOf<String>().apply {
             addAll(prefs.getStringSet("bookmarks", emptySet()) ?: emptySet())
@@ -115,6 +116,8 @@ private fun QuranPakApp() {
                         textScale = textScale,
                         showUrdu = showUrdu,
                         showEnglish = showEnglish,
+                        readerMode = readerMode,
+                        onReaderMode = { readerMode = it },
                         onScale = { textScale = it; prefs.edit().putFloat("text_scale", it).apply() },
                         onUrdu = { showUrdu = it },
                         onEnglish = { showEnglish = it },
@@ -237,6 +240,8 @@ private fun ReaderScreen(
     textScale: Float,
     showUrdu: Boolean,
     showEnglish: Boolean,
+    readerMode: String,
+    onReaderMode: (String) -> Unit,
     onScale: (Float) -> Unit,
     onUrdu: (Boolean) -> Unit,
     onEnglish: (Boolean) -> Unit,
@@ -263,14 +268,46 @@ private fun ReaderScreen(
             Spacer(Modifier.width(8.dp))
             FilterChip(selected = showEnglish, onClick = { onEnglish(!showEnglish) }, label = { Text("English") })
         }
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
+            listOf("Arabic Mushaf", "Ayah + Tarjama").forEachIndexed { index, mode ->
+                SegmentedButton(
+                    selected = readerMode == mode,
+                    onClick = { onReaderMode(mode) },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                    label = { Text(mode, fontSize = 12.sp) }
+                )
+            }
+        }
         if (verses.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("Quran data is not bundled in this build yet.", color = Gold)
             }
         } else {
+            if (readerMode == "Arabic Mushaf") {
+                val pages = remember(verses) { verses.chunked(16) }
+                var pageIndex by remember(surah.number, startVerse) { mutableIntStateOf(0) }
+                val page = pages.getOrNull(pageIndex).orEmpty()
+                Column(Modifier.fillMaxSize().padding(horizontal = 10.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("ARABIC MUSHAF · 16 LINES", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("Page " + (pageIndex + 1) + " / " + pages.size, color = Gold, fontSize = 11.sp)
+                    }
+                    Card(Modifier.weight(1f).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFFBF7ED)), shape = RoundedCornerShape(8.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Gold)) {
+                        Column(Modifier.fillMaxSize().padding(horizontal = 9.dp, vertical = 5.dp), verticalArrangement = Arrangement.SpaceEvenly) {
+                            page.forEachIndexed { index, ayah ->
+                                Text(ayah.arabic, color = Color(0xFF151A16), fontSize = (19f * textScale).sp, lineHeight = (25f * textScale).sp, textAlign = TextAlign.Justify, modifier = Modifier.fillMaxWidth().clickable { onReadPosition(ayah.chapter, ayah.verse) })
+                                if (index < page.lastIndex) HorizontalDivider(color = Gold.copy(alpha = .35f), thickness = .5.dp)
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(onClick = { pageIndex = (pageIndex - 1).coerceAtLeast(0) }, enabled = pageIndex > 0) { Text("Previous") }
+                        TextButton(onClick = { pageIndex = (pageIndex + 1).coerceAtMost((pages.size - 1).coerceAtLeast(0)) }, enabled = pageIndex < pages.lastIndex) { Text("Next", color = Gold) }
+                    }
+                }
+            } else {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
                 items(verses) { ayah ->
-                    SideEffect { onReadPosition(ayah.chapter, ayah.verse) }
                     val key = "${ayah.chapter}:${ayah.verse}"
                     Card(
                         colors = CardDefaults.cardColors(containerColor = Emerald),
@@ -307,6 +344,7 @@ private fun ReaderScreen(
                         }
                     }
                 }
+            }
             }
         }
     }
