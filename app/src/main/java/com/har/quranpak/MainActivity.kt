@@ -71,9 +71,9 @@ private fun QuranPakApp() {
         primary = Emerald, background = Cream, surface = Color.White,
         onPrimary = Color.White, onBackground = DeepGreen, onSurface = DeepGreen
     )) {
-        Scaffold(containerColor = DeepGreen, bottomBar = {
+        Scaffold(containerColor = if (darkMode) DeepGreen else Cream, bottomBar = {
             if (selectedSurah == null) {
-                NavigationBar(containerColor = Emerald) {
+                NavigationBar(containerColor = if (darkMode) Emerald else Color.White) {
                     listOf("Surahs", "Juz", "Bookmarks", "Last read", "Search", "Tasbeeh", "Settings").forEach { tab ->
                         NavigationBarItem(
                             selected = selectedTab == tab,
@@ -89,7 +89,7 @@ private fun QuranPakApp() {
                 Header(onHome = { selectedSurah = null })
                 if (selectedSurah != null) {
                     val surah = selectedSurah!!
-                    val verses = remember(surah.number, repository) {
+                    val verses = remember(surah.number, repository, startVerse) {
                         repository?.verses(surah.number).orEmpty().filter { it.verse >= startVerse }
                     }
                     ReaderScreen(
