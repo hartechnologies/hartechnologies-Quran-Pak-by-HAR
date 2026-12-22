@@ -50,6 +50,8 @@ private fun QuranPakApp() {
     val repository = remember { runCatching { QuranRepository(context) }.getOrNull() }
     val prefs = remember { context.getSharedPreferences("quran_pak", android.content.Context.MODE_PRIVATE) }
     var selectedTab by remember { mutableStateOf("Surahs") }
+    var darkMode by remember { mutableStateOf(prefs.getBoolean("dark_mode", true)) }
+    var lastRead by remember { mutableStateOf(prefs.getString("last_read", "") ?: "") }
     var selectedSurah by remember { mutableStateOf<Surah?>(null) }
     var startVerse by remember { mutableIntStateOf(1) }
     var tasbeeh by remember { mutableIntStateOf(prefs.getInt("tasbeeh", 0)) }
@@ -62,14 +64,17 @@ private fun QuranPakApp() {
         }
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(
+    MaterialTheme(colorScheme = if (darkMode) darkColorScheme(
         primary = Gold, background = DeepGreen, surface = Emerald,
         onPrimary = DeepGreen, onBackground = Cream, onSurface = Cream
+    ) else lightColorScheme(
+        primary = Emerald, background = Cream, surface = Color.White,
+        onPrimary = Color.White, onBackground = DeepGreen, onSurface = DeepGreen
     )) {
         Scaffold(containerColor = DeepGreen, bottomBar = {
             if (selectedSurah == null) {
                 NavigationBar(containerColor = Emerald) {
-                    listOf("Surahs", "Juz", "Bookmarks", "Tasbeeh").forEach { tab ->
+                    listOf("Surahs", "Juz", "Bookmarks", "Last read", "Search", "Tasbeeh", "Settings").forEach { tab ->
                         NavigationBarItem(
                             selected = selectedTab == tab,
                             onClick = { selectedTab = tab },
@@ -102,20 +107,31 @@ private fun QuranPakApp() {
                             if (bookmarks.contains(key)) bookmarks.remove(key) else bookmarks.add(key)
                             prefs.edit().putStringSet("bookmarks", bookmarks.toSet()).apply()
                         },
-                        onBack = { selectedSurah = null }
+                        onBack = { selectedSurah = null },
+                        onReadPosition = { chapter, verse ->
+                            lastRead = "$" + "{chapter}:$" + "{verse}"
+                            prefs.edit().putString("last_read", lastRead).apply()
+                        }
                     )
                 } else {
                     when (selectedTab) {
-                        "Surahs" -> SurahList { surah -> startVerse = 1; selectedSurah = surah }
+                        "Surahs" -> SurahList { surah -> startVerse = 1; selectedSurah = surah; lastRead = "$" + "{surah.number}:1"; prefs.edit().putString("last_read", lastRead).apply() }
                         "Juz" -> JuzList { juz ->
                             val surah = surahs.first { it.number == juz.chapter }
                             startVerse = juz.verse
                             selectedSurah = surah
+                            lastRead = "$" + "{juz.chapter}:$" + "{juz.verse}"
+                            prefs.edit().putString("last_read", lastRead).apply()
                         }
                         "Bookmarks" -> BookmarkList(bookmarks, repository) { chapter, verse ->
                             selectedSurah = surahs.first { it.number == chapter }
                             startVerse = verse
+                            lastRead = "$" + "{chapter}:$" + "{verse}"
+                            prefs.edit().putString("last_read", lastRead).apply()
                         }
+                        "Last read" -> LastReadScreen(lastRead) { chapter, verse -> selectedSurah = surahs.first { it.number == chapter }; startVerse = verse }
+                        "Search" -> SearchScreen(repository) { chapter, verse -> selectedSurah = surahs.first { it.number == chapter }; startVerse = verse; lastRead = "$" + "{chapter}:$" + "{verse}"; prefs.edit().putString("last_read", lastRead).apply() }
+                        "Settings" -> SettingsScreen(darkMode, onDarkMode = { darkMode = it; prefs.edit().putBoolean("dark_mode", it).apply() })
                         else -> TasbeehScreen(tasbeeh, onTap = {
                             tasbeeh++
                             prefs.edit().putInt("tasbeeh", tasbeeh).apply()
@@ -210,7 +226,8 @@ private fun ReaderScreen(
     onEnglish: (Boolean) -> Unit,
     bookmarks: List<String>,
     onBookmark: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onReadPosition: (Int, Int) -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -237,6 +254,7 @@ private fun ReaderScreen(
         } else {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
                 items(verses) { ayah ->
+                    SideEffect { onReadPosition(ayah.chapter, ayah.verse) }
                     val key = "${ayah.chapter}:${ayah.verse}"
                     Card(
                         colors = CardDefaults.cardColors(containerColor = Emerald),
@@ -314,5 +332,58 @@ private fun TasbeehScreen(count: Int, onTap: () -> Unit, onReset: () -> Unit) {
             Text("COUNT", fontWeight = FontWeight.Bold)
         }
         TextButton(onClick = onReset) { Text("Reset counter", color = Cream) }
+    }
+}
+
+@Composable
+private fun LastReadScreen(lastRead: String, onSelect: (Int, Int) -> Unit) {
+    val parts = lastRead.split(":")
+    val chapter = parts.getOrNull(0)?.toIntOrNull()
+    val verse = parts.getOrNull(1)?.toIntOrNull()
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("CONTINUE READING", color = Gold, fontWeight = FontWeight.Bold)
+        if (chapter != null && verse != null && chapter in 1..114 && verse > 0) {
+            val name = surahs.first { it.number == chapter }.transliteration
+            Text("Last position: ${name} · Ayah ${verse}", color = Cream)
+            Button(onClick = { onSelect(chapter, verse) }) { Text("Continue reading") }
+        } else Text("Your reading position will appear here when you open a verse.", color = Cream)
+    }
+}
+
+@Composable
+private fun SearchScreen(repository: QuranRepository?, onSelect: (Int, Int) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf(emptyList<AyahText>()) }
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Text("SEARCH THE QURAN", color = Gold, fontWeight = FontWeight.Bold)
+        OutlinedTextField(value = query, onValueChange = { query = it; results = repository?.search(it).orEmpty() }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Search Arabic, Urdu or English") })
+        Text("${results.size} results", color = Cream.copy(alpha = .7f), fontSize = 12.sp)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(results) { ayah ->
+                Card(colors = CardDefaults.cardColors(containerColor = Emerald), modifier = Modifier.fillMaxWidth().clickable { onSelect(ayah.chapter, ayah.verse) }) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("${surahs.first { it.number == ayah.chapter }.transliteration} · Ayah ${ayah.verse}", color = Gold)
+                        Text(ayah.arabic, color = Cream, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                        if (ayah.urdu.isNotBlank()) Text(ayah.urdu, color = Cream)
+                        if (ayah.english.isNotBlank()) Text(ayah.english, color = Cream.copy(alpha = .75f), fontSize = 13.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsScreen(darkMode: Boolean, onDarkMode: (Boolean) -> Unit) {
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("SETTINGS", color = Gold, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Dark appearance", color = Cream, fontWeight = FontWeight.SemiBold)
+                Text("Switch between emerald night mode and a light reading theme.", color = Cream.copy(alpha = .7f), fontSize = 12.sp)
+            }
+            Switch(checked = darkMode, onCheckedChange = onDarkMode)
+        }
+        Text("Quran Pak by H.A.R. · Offline reading", color = Gold, fontSize = 12.sp)
     }
 }
