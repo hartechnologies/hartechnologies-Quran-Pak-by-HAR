@@ -1,15 +1,23 @@
 # Quran Pak by H.A.R.
 
-An offline-first Android Quran application project.
+An offline-first Android Quran application project using an emerald-green and gold visual identity.
 
-## Planned features
-- Complete Arabic Quran text with verified source attribution and integrity checks
-- Urdu and English translations with licensing and attribution checks
-- Surah and Juz navigation
-- Search, bookmarks, and last-read progress
-- Adjustable text size and dark mode
-- Digital tasbeeh
-- Offline audio packs only after recording completeness and redistribution rights are verified
+## Implemented in the current scaffold
+- Native Android app shell built with Kotlin and Jetpack Compose
+- Emerald and gold theme
+- Surah catalogue containing all 114 chapter names, transliterations, translations of chapter titles, and verse counts
+- Juz navigation shell (30 entries)
+- Digital tasbeeh counter
+- GitHub Actions workflow configured to build and upload a debug APK artifact
 
-## Build status
-Repository documentation has been initialized. This README does not claim that an APK or listed features are complete.
+## Important data status
+The 114-chapter catalogue is metadata only. It is **not** the full Arabic Quran text, and it does not include verse-by-verse Urdu or English translations. Those datasets must be added and integrity-checked before the app can be described as a complete Quran reader.
+
+## Source attribution
+Chapter metadata is sourced from [risan/quran-json](https://github.com/risan/quran-json), specifically `data/tanzil/chapters.json`. The repository declares a Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) license. Attribution and applicable ShareAlike terms must be retained in distributions.
+
+## Audio
+No offline recitation audio is currently bundled. Audio packs will only be added after completeness and redistribution rights are verified.
+
+## Build
+GitHub Actions workflow: `.github/workflows/android-apk.yml`. It builds a debug APK and uploads it as the `Quran-Pak-by-HAR-debug` artifact when the workflow runs successfully.
