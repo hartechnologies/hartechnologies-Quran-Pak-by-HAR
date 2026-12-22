@@ -109,28 +109,28 @@ private fun QuranPakApp() {
                         },
                         onBack = { selectedSurah = null },
                         onReadPosition = { chapter, verse ->
-                            lastRead = "$" + "{chapter}:$" + "{verse}"
+                            lastRead = "${chapter}:${verse}"
                             prefs.edit().putString("last_read", lastRead).apply()
                         }
                     )
                 } else {
                     when (selectedTab) {
-                        "Surahs" -> SurahList { surah -> startVerse = 1; selectedSurah = surah; lastRead = "$" + "{surah.number}:1"; prefs.edit().putString("last_read", lastRead).apply() }
+                        "Surahs" -> SurahList { surah -> startVerse = 1; selectedSurah = surah; lastRead = "${surah.number}:1"; prefs.edit().putString("last_read", lastRead).apply() }
                         "Juz" -> JuzList { juz ->
                             val surah = surahs.first { it.number == juz.chapter }
                             startVerse = juz.verse
                             selectedSurah = surah
-                            lastRead = "$" + "{juz.chapter}:$" + "{juz.verse}"
+                            lastRead = "${juz.chapter}:${juz.verse}"
                             prefs.edit().putString("last_read", lastRead).apply()
                         }
                         "Bookmarks" -> BookmarkList(bookmarks, repository) { chapter, verse ->
                             selectedSurah = surahs.first { it.number == chapter }
                             startVerse = verse
-                            lastRead = "$" + "{chapter}:$" + "{verse}"
+                            lastRead = "${chapter}:${verse}"
                             prefs.edit().putString("last_read", lastRead).apply()
                         }
                         "Last read" -> LastReadScreen(lastRead) { chapter, verse -> selectedSurah = surahs.first { it.number == chapter }; startVerse = verse }
-                        "Search" -> SearchScreen(repository) { chapter, verse -> selectedSurah = surahs.first { it.number == chapter }; startVerse = verse; lastRead = "$" + "{chapter}:$" + "{verse}"; prefs.edit().putString("last_read", lastRead).apply() }
+                        "Search" -> SearchScreen(repository) { chapter, verse -> selectedSurah = surahs.first { it.number == chapter }; startVerse = verse; lastRead = "${chapter}:${verse}"; prefs.edit().putString("last_read", lastRead).apply() }
                         "Settings" -> SettingsScreen(darkMode, onDarkMode = { darkMode = it; prefs.edit().putBoolean("dark_mode", it).apply() })
                         else -> TasbeehScreen(tasbeeh, onTap = {
                             tasbeeh++
