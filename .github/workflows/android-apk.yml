@@ -19,6 +19,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Download and validate Quran datasets
+        run: python scripts/prepare_quran_data.py
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
