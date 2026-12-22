@@ -10,6 +10,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,12 +82,20 @@ private fun QuranPakApp() {
         Scaffold(containerColor = if (darkMode) DeepGreen else Cream, bottomBar = {
             if (selectedSurah == null) {
                 NavigationBar(containerColor = if (darkMode) Emerald else Color.White) {
-                    listOf("Surahs", "Juz", "Bookmarks", "Last read", "Search", "Tasbeeh", "Settings").forEach { tab ->
+                    listOf(
+                        Triple("Surahs", Icons.Outlined.MenuBook, "Surahs"),
+                        Triple("Juz", Icons.Outlined.GridView, "Juz"),
+                        Triple("Bookmarks", Icons.Outlined.BookmarkBorder, "Saved"),
+                        Triple("Last read", Icons.Outlined.History, "Last read"),
+                        Triple("Search", Icons.Outlined.Search, "Search"),
+                        Triple("Tasbeeh", Icons.Outlined.TouchApp, "Tasbeeh"),
+                        Triple("Settings", Icons.Outlined.Settings, "Settings")
+                    ).forEach { (tab, navIcon, navLabel) ->
                         NavigationBarItem(
                             selected = selectedTab == tab,
                             onClick = { selectedTab = tab },
-                            icon = {},
-                            label = { Text(tab, fontSize = 11.sp) }
+                            icon = { Icon(navIcon, contentDescription = navLabel) },
+                            label = { Text(navLabel, fontSize = 10.sp, maxLines = 1) }
                         )
                     }
                 }
