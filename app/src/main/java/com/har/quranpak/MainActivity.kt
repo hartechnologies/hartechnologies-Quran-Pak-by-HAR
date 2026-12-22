@@ -23,21 +23,6 @@ private val DeepGreen = Color(0xFF032820)
 private val Gold = Color(0xFFD6B36A)
 private val Cream = Color(0xFFF6F1E5)
 
-private data class Surah(val number: Int, val name: String, val english: String, val ayahs: Int)
-
-private val surahs = listOf(
-    Surah(1, "الفَاتِحَة", "Al-Fatihah", 7),
-    Surah(2, "البَقَرَة", "Al-Baqarah", 286),
-    Surah(3, "آل عِمْرَان", "Aal-e-Imran", 200),
-    Surah(4, "النِّسَاء", "An-Nisa", 176),
-    Surah(5, "المَائِدَة", "Al-Ma'idah", 120),
-    Surah(6, "الأَنْعَام", "Al-An'am", 165),
-    Surah(7, "الأَعْرَاف", "Al-A'raf", 206),
-    Surah(8, "الأَنْفَال", "Al-Anfal", 75),
-    Surah(9, "التَّوْبَة", "At-Tawbah", 129),
-    Surah(10, "يُونُس", "Yunus", 109)
-)
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -114,7 +99,8 @@ private fun SurahList() {
                         Text(surah.number.toString(), color = Gold, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(surah.english, color = Cream, fontWeight = FontWeight.SemiBold)
+                            Text(surah.transliteration, color = Cream, fontWeight = FontWeight.SemiBold)
+                            Text(surah.translation, color = Cream.copy(alpha = .75f), fontSize = 12.sp)
                             Text("${surah.ayahs} verses", color = Cream.copy(alpha = .65f), fontSize = 12.sp)
                         }
                         Text(surah.name, color = Gold, fontSize = 22.sp)
@@ -122,7 +108,7 @@ private fun SurahList() {
                 }
             }
         }
-        Text("Preview catalogue only — verified full Quran data is not yet bundled.", color = Gold, fontSize = 11.sp)
+        Text("114 Surah catalogue. Full Arabic ayah text and translations are a separate data milestone.", color = Gold, fontSize = 11.sp)
     }
 }
 
