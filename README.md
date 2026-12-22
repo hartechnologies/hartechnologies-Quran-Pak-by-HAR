@@ -1,23 +1,35 @@
 # Quran Pak by H.A.R.
 
-An offline-first Android Quran application project using an emerald-green and gold visual identity.
+An offline-first native Android Quran reader with an emerald-green and gold visual identity.
 
-## Implemented in the current scaffold
-- Native Android app shell built with Kotlin and Jetpack Compose
-- Emerald and gold theme
-- Surah catalogue containing all 114 chapter names, transliterations, translations of chapter titles, and verse counts
-- Juz navigation shell (30 entries)
-- Digital tasbeeh counter
-- GitHub Actions workflow configured to build and upload a debug APK artifact
+## Current implementation
+- Kotlin + Jetpack Compose Android application
+- Full 114-surah catalogue
+- Offline Arabic Uthmani Quran dataset, loaded from packaged app assets at build time
+- Urdu Junagarhi and English Saheeh translation datasets, loaded from packaged app assets at build time
+- Build-time dataset integrity checks: 114 chapters and 6,236 sequential verses per dataset
+- Surah reader with Arabic, Urdu and English display controls
+- 30 Juz navigation entries
+- Local bookmarks
+- Adjustable Arabic text size
+- Digital tasbeeh with locally persisted count
+- GitHub Actions debug APK build and artifact upload
 
-## Important data status
-The 114-chapter catalogue is metadata only. It is **not** the full Arabic Quran text, and it does not include verse-by-verse Urdu or English translations. Those datasets must be added and integrity-checked before the app can be described as a complete Quran reader.
+## Dataset provenance and license
+Datasets are fetched at build time from [risan/quran-json](https://github.com/risan/quran-json), pinned to commit `f32a94c1d49f60ac7e2c711a67e386042bfc5a3f`. The source repository declares CC BY-SA 4.0. The source project and relevant editions must be credited, and the applicable ShareAlike terms must be retained when redistributing derived datasets. See the upstream repository for edition-specific attribution and details.
 
-## Source attribution
-Chapter metadata is sourced from [risan/quran-json](https://github.com/risan/quran-json), specifically `data/tanzil/chapters.json`. The repository declares a Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) license. Attribution and applicable ShareAlike terms must be retained in distributions.
+Files:
+- `data/tanzil/uthmani.json`
+- `data/quranenc/urdu_junagarhi.json`
+- `data/quranenc/english_saheeh.json`
 
-## Audio
-No offline recitation audio is currently bundled. Audio packs will only be added after completeness and redistribution rights are verified.
+The build script validates 114 chapters and 6,236 verses, checks sequential verse numbering, and packages the datasets into the APK so reading works offline after installation.
+
+## Not yet implemented
+- Offline recitation audio packs (awaiting verified complete recordings and redistribution permissions)
+- Audio playback controls
+- Reading-position resume and cross-device sync
+- Final device testing and release signing
 
 ## Build
-GitHub Actions workflow: `.github/workflows/android-apk.yml`. It builds a debug APK and uploads it as the `Quran-Pak-by-HAR-debug` artifact when the workflow runs successfully.
+GitHub Actions workflow: `.github/workflows/android-apk.yml`. Successful builds publish the debug APK as the `Quran-Pak-by-HAR-debug` artifact.
